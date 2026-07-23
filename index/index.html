@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lua, One Piece at a Time</title>
+<style>
+  :root{
+    --bg: #14181f;
+    --surface: #1c222c;
+    --surface-2: #232a36;
+    --brass: #d4a24c;
+    --brass-dim: #8a6a30;
+    --teal: #4ca6a8;
+    --text: #e8e6df;
+    --text-muted: #8b93a1;
+    --wood: #6b4a2f;
+    --wood-light: #8a6440;
+    --danger: #c96a4f;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.55;
+  }
+  .mono{
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  header.hero{
+    padding: 72px 24px 56px;
+    text-align:center;
+    border-bottom: 1px solid #2a3140;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(212,162,76,0.10), transparent 60%);
+  }
+  .eyebrow{
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    font-size:12px;
+    color:var(--brass);
+    font-weight:600;
+    margin-bottom:14px;
+  }
+  h1{
+    font-size: clamp(30px, 5vw, 48px);
+    margin: 0 0 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  header.hero p{
+    max-width:560px;
+    margin: 0 auto;
+    color:var(--text-muted);
+    font-size:16px;
+  }
+
+  nav.progress{
+    position: sticky;
+    top:0;
+    z-index: 20;
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    padding:12px;
+    background: rgba(20,24,31,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom:1px solid #2a3140;
+    flex-wrap: wrap;
+  }
+  nav.progress a{
+    color:var(--text-muted);
+    text-decoration:none;
+    font-size:13px;
+    padding:6px 12px;
+    border-radius:999px;
+    border:1px solid transparent;
+    transition: all .15s ease;
+  }
+  nav.progress a:hover, nav.progress a.active{
+    color:var(--brass);
+    border-color: var(--brass-dim);
+    background: rgba(212,162,76,0.08);
+  }
+
+  main{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 20px 100px;
+  }
+
+  section.lesson{
+    padding: 64px 0 40px;
+    border-bottom: 1px dashed #2a3140;
+  }
+  section.lesson:last-of-type{ border-bottom:none; }
+
+  .lesson-number{
+    font-size:12px;
+    color:var(--text-muted);
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  h2{
+    font-size: 26px;
+    margin: 0 0 16px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  h2 .tag{
+    font-size:11px;
+    padding:3px 9px;
+    border-radius:5px;
+    background: var(--surface-2);
+    color: var(--teal);
+    border:1px solid #2a3f40;
+    font-weight:600;
+    letter-spacing:0.04em;
+  }
+  p.lead{
+    color:var(--text-muted);
+    font-size:15.5px;
+    max-width: 620px;
+  }
+  p.lead code{
+    color:var(--brass);
+    background:none;
+  }
+
+  code, .code-inline{
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: var(--surface-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--brass);
+    font-size: 0.92em;
+  }
+
+  pre{
+    background: var(--surface);
+    border:1px solid #2a3140;
+    border-left: 3px solid var(--brass-dim);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x:auto;
+    margin: 18px 0;
+  }
+  pre code{
+    background:none;
+    padding:0;
+    color: var(--text);
+    font-size: 14px;
+  }
+  pre .kw{ color: var(--teal); }
+  pre .str{ color: #b5c98a; }
+  pre .num{ color: var(--brass); }
+  pre .com{ color: var(--text-muted); font-style:italic; }
+
+  /* ---- Workbench playground shell ---- */
+  .workbench{
+    margin-top: 22px;
+    background: var(--surface);
+    border: 1px solid #2a3140;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .workbench-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--text-muted);
+    margin-bottom: 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .workbench-label::before{
+    content:"";
+    width:6px;height:6px;border-radius:50%;
+    background:var(--brass);
+    display:inline-block;
+  }
+
+  /* variable crate maker */
+  .maker-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .maker-row input, .maker-row select{
+    background: var(--bg);
+    border:1px solid #333c4a;
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .maker-row input.mono, .maker-row select.mono{ font-family: "SFMono-Regular", Consolas, monospace; }
+  .maker-row input:focus, .maker-row select:focus{
+    outline:none;
+    border-color: var(--brass-dim);
+  }
+  .maker-row input[type="text"].name{ width:130px; }
+  .maker-row input[type="text"].val{ width:150px; }
+  button.stamp{
+    background: var(--brass);
+    color: #24190a;
+    border:none;
+    font-weight:700;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor:pointer;
+    font-size:14px;
+    transition: transform .1s ease, background .15s ease;
+  }
+  button.stamp:hover{ background:#e3b565; }
+  button.stamp:active{ transform: scale(0.96); }
+  button.ghost{
+    background:transparent;
+    border:1px solid #333c4a;
+    color: var(--text-muted);
+    padding: 10px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+  }
+  button.ghost:hover{ border-color: var(--danger); color: var(--danger); }
+
+  .shelf{
+    margin-top: 20px;
+    min-height: 90px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:flex-end;
+    padding: 14px 10px 4px;
+    border-top: 2px solid var(--wood);
+    position:relative;
+  }
+  .shelf::before{
+    content: "shelf";
+    position:absolute;
+    top: -11px;
+    left: 10px;
+    font-size:10px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color: var(--wood-light);
+    background: var(--surface);
+    padding: 0 6px;
+  }
+  .empty-note{
+    color:#4b5566;
+    font-size: 13px;
+    font-style: italic;
+    padding: 10px 0;
+  }
+
+  .crate{
+    background: linear-gradient(180deg, #2a2018, #1f180f);
+    border: 1px solid #4a3520;
+    border-radius: 8px 8px 4px 4px;
+    min-width: 92px;
+    padding: 10px 12px 8px;
+    position: relative;
+    animation: drop-in .35s cubic-bezier(.2,.9,.3,1.2);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.3);
+  }
+  @keyframes drop-in{
+    0%{ transform: translateY(-18px); opacity:0; }
+    100%{ transform: translateY(0); opacity:1; }
+  }
+  .crate .lid{
+    position:absolute;
+    top:-9px; left:8px; right:8px;
+    height:9px;
+    background: var(--brass);
+    border-radius: 3px 3px 0 0;
+    opacity:0.9;
+  }
+  .crate .cname{
+    font-family: "SFMono-Regular", Consolas, monospace;
+    color: var(--brass);
+    font-size: 13px;
+    font-weight:700;
+    margin-bottom: 4px;
+  }
+  .crate .cval{
+    font-family: "SFMono-Regular", Consolas, monospace;
+    color: var(--text);
+    font-size: 13px;
+    word-break: break-all;
+  }
+  .crate .ctype{
+    font-size: 9px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color: var(--text-muted);
+    margin-top:5px;
+  }
+  .crate .remove{
+    position:absolute;
+    top:4px; right:6px;
+    background:none;
+    border:none;
+    color:#5a6578;
+    cursor:pointer;
+    font-size:13px;
+    line-height:1;
+    padding:2px;
+  }
+  .crate .remove:hover{ color: var(--danger); }
+
+  /* table / grid box for tables lesson */
+  .table-box{
+    display:inline-block;
+    background: var(--surface-2);
+    border: 2px solid var(--teal);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 8px;
+  }
+  .table-box .t-title{
+    font-size:11px;
+    color: var(--teal);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:10px;
+  }
+  .t-row{
+    display:flex;
+    gap: 10px;
+    margin-bottom:6px;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size:13px;
+  }
+  .t-row .k{ color: var(--brass); min-width:70px; }
+  .t-row .v{ color: var(--text); }
+
+  /* function machine */
+  .machine{
+    display:flex;
+    align-items:center;
+    gap: 0;
+    margin: 20px 0;
+    flex-wrap:wrap;
+  }
+  .machine .slot{
+    background: var(--surface-2);
+    border:1px solid #333c4a;
+    border-radius:8px;
+    padding: 12px 16px;
+    font-family:"SFMono-Regular", Consolas, monospace;
+    font-size:13px;
+    min-width: 70px;
+    text-align:center;
+  }
+  .machine .arrow{
+    color: var(--text-muted);
+    padding: 0 12px;
+    font-size:18px;
+  }
+  .machine .core{
+    background: linear-gradient(135deg, var(--brass-dim), var(--brass));
+    color:#20160a;
+    font-weight:700;
+    border-radius:8px;
+    padding: 12px 20px;
+    font-family:"SFMono-Regular", Consolas, monospace;
+    font-size:13px;
+  }
+
+  .try-fn{
+    margin-top:16px;
+  }
+  .try-fn .maker-row{ margin-bottom: 10px; }
+  #fnOutput{
+    margin-top:10px;
+    font-family:"SFMono-Regular", Consolas, monospace;
+    font-size:13px;
+    color: var(--teal);
+    min-height: 20px;
+  }
+
+  /* loop visual */
+  .loop-track{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:16px;
+  }
+  .loop-step{
+    background: var(--surface-2);
+    border:1px solid #333c4a;
+    border-radius:6px;
+    padding:8px 12px;
+    font-family:"SFMono-Regular", Consolas, monospace;
+    font-size:12.5px;
+    color: var(--text-muted);
+    opacity: 0.3;
+    transition: all .2s ease;
+  }
+  .loop-step.active{
+    opacity:1;
+    border-color: var(--brass);
+    color: var(--brass);
+    background: rgba(212,162,76,0.08);
+  }
+  .loop-controls{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+  }
+
+  /* checkpoint quiz */
+  .checkpoint{
+    background: var(--surface);
+    border:1px solid #2a3140;
+    border-left: 3px solid var(--teal);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-top: 24px;
+  }
+  .checkpoint .q-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color: var(--teal);
+    margin-bottom:10px;
+  }
+  .checkpoint .options{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:12px;
+  }
+  .checkpoint button.opt{
+    background: var(--surface-2);
+    border:1px solid #333c4a;
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13.5px;
+    font-family:"SFMono-Regular", Consolas, monospace;
+  }
+  .checkpoint button.opt:hover{ border-color: var(--brass-dim); }
+  .checkpoint button.opt.correct{
+    background: rgba(76,166,168,0.15);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+  .checkpoint button.opt.wrong{
+    background: rgba(201,106,79,0.15);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .checkpoint .feedback{
+    margin-top:10px;
+    font-size:13.5px;
+    color: var(--text-muted);
+    min-height: 18px;
+  }
+
+  footer{
+    text-align:center;
+    padding: 40px 20px 60px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+  footer .coin{
+    color: var(--brass);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .crate{ animation:none; }
+    html{ scroll-behavior:auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">Lua, one piece at a time</div>
+  <h1>You already know how to code.<br>You just don't know Lua's words for it yet.</h1>
+  <p>Every idea below gets a tiny workbench to try it yourself — no Roblox Studio required. Build a variable, fill a table, run a function. Go at whatever pace actually sticks.</p>
+</header>
+
+<nav class="progress" id="navBar">
+  <a href="#variables">1. Variables</a>
+  <a href="#tables">2. Tables</a>
+  <a href="#functions">3. Functions</a>
+  <a href="#loops">4. Loops</a>
+  <a href="#events">5. Events</a>
+</nav>
+
+<main>
+
+  <!-- LESSON 1: VARIABLES -->
+  <section class="lesson" id="variables">
+    <div class="lesson-number">Lesson 1 of 5</div>
+    <h2>Variables <span class="tag">the box metaphor</span></h2>
+    <p class="lead">A variable is a labeled box. The label is the name. What's inside is the value. That's the whole idea — everything else in Lua is boxes holding things, or instructions about what to do with them.</p>
+
+    <pre><code><span class="kw">local</span> health = <span class="num">100</span>
+<span class="kw">local</span> playerName = <span class="str">"Jay"</span>
+<span class="kw">local</span> isAlive = <span class="kw">true</span></code></pre>
+
+    <p class="lead"><code>local</code> just means "this box is only visible nearby in the code" — you'll almost always use it. Try making your own boxes below.</p>
+
+    <div class="workbench">
+      <div class="workbench-label">Build a variable</div>
+      <div class="maker-row">
+        <input type="text" class="mono name" id="varName" placeholder="name" value="score">
+        <span style="color:var(--text-muted)">=</span>
+        <input type="text" class="mono val" id="varVal" placeholder="value" value="0">
+        <select class="mono" id="varType">
+          <option value="number">number</option>
+          <option value="string">string</option>
+          <option value="boolean">boolean</option>
+        </select>
+        <button class="stamp" onclick="makeCrate()">Stamp box</button>
+        <button class="ghost" onclick="clearShelf()">Clear shelf</button>
+      </div>
+      <div class="shelf" id="shelf">
+        <div class="empty-note">No boxes yet — stamp one above.</div>
+      </div>
+    </div>
+
+    <div class="checkpoint">
+      <div class="q-label">Quick check</div>
+      What would <code>local lives = 3</code> create?
+      <div class="options">
+        <button class="opt" onclick="checkAnswer(this, false, 'A box named 3 holding the value lives — close, but names and values are swapped here.')">A box named 3 holding \"lives\"</button>
+        <button class="opt" onclick="checkAnswer(this, true, 'Exactly — the name always comes before the equals sign, the value after.')">A box named lives holding 3</button>
+        <button class="opt" onclick="checkAnswer(this, false, 'Not quite — nothing here creates a table, just a single value.')">A table with 3 empty slots</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+  </section>
+
+  <!-- LESSON 2: TABLES -->
+  <section class="lesson" id="tables">
+    <div class="lesson-number">Lesson 2 of 5</div>
+    <h2>Tables <span class="tag">Lua's one data structure</span></h2>
+    <p class="lead">A table is a box that holds other labeled boxes. It's how Lua does what JS splits into arrays, objects, and dictionaries — one flexible tool instead of three. Roblox's <code>leaderstats</code> is a table full of stat boxes.</p>
+
+    <pre><code><span class="kw">local</span> player = {
+    name = <span class="str">"Jay"</span>,
+    health = <span class="num">100</span>,
+    points = <span class="num">0</span>
+}
+
+<span class="com">-- reach inside with a dot</span>
+<span class="kw">print</span>(player.name)  <span class="com">-- "Jay"</span></code></pre>
+
+    <div class="workbench">
+      <div class="workbench-label">A table, unpacked</div>
+      <div class="table-box">
+        <div class="t-title">player</div>
+        <div class="t-row"><span class="k">name</span><span class="v">"Jay"</span></div>
+        <div class="t-row"><span class="k">health</span><span class="v">100</span></div>
+        <div class="t-row"><span class="k">points</span><span class="v">0</span></div>
+      </div>
+      <p style="color:var(--text-muted); font-size:13.5px; margin-top:14px;">This is exactly what's happening inside the <code>leaderstats</code> folder in the coin script from earlier — <code>player.leaderstats.Points</code> is just reaching into nested boxes, one dot at a time.</p>
+    </div>
+  </section>
+
+  <!-- LESSON 3: FUNCTIONS -->
+  <section class="lesson" id="functions">
+    <div class="lesson-number">Lesson 3 of 5</div>
+    <h2>Functions <span class="tag">reusable machines</span></h2>
+    <p class="lead">A function is a little machine: you feed it something, it does a job, and it might hand something back. You write the machine once and run it as many times as you want.</p>
+
+    <pre><code><span class="kw">local function</span> addPoints(current, amount)
+    <span class="kw">return</span> current + amount
+<span class="kw">end</span>
+
+<span class="kw">local</span> newScore = addPoints(<span class="num">10</span>, <span class="num">1</span>)  <span class="com">-- 11</span></code></pre>
+
+    <div class="machine">
+      <div class="slot">current = 10</div>
+      <div class="slot">amount = 1</div>
+      <div class="arrow">→</div>
+      <div class="core">addPoints()</div>
+      <div class="arrow">→</div>
+      <div class="slot">11</div>
+    </div>
+
+    <div class="workbench try-fn">
+      <div class="workbench-label">Run the machine yourself</div>
+      <div class="maker-row">
+        <span style="color:var(--text-muted)">current =</span>
+        <input type="text" class="mono val" id="fnA" value="10" style="width:70px;">
+        <span style="color:var(--text-muted)">amount =</span>
+        <input type="text" class="mono val" id="fnB" value="1" style="width:70px;">
+        <button class="stamp" onclick="runMachine()">Run addPoints()</button>
+      </div>
+      <div id="fnOutput"></div>
+    </div>
+  </section>
+
+  <!-- LESSON 4: LOOPS -->
+  <section class="lesson" id="loops">
+    <div class="lesson-number">Lesson 4 of 5</div>
+    <h2>Loops <span class="tag">do it again, N times</span></h2>
+    <p class="lead">A loop repeats a block of instructions. <code>for</code> loops are the workhorse — great for "do this 5 times" or "do this for every item in a table."</p>
+
+    <pre><code><span class="kw">for</span> i = <span class="num">1</span>, <span class="num">5</span> <span class="kw">do</span>
+    <span class="kw">print</span>(<span class="str">"coin spawn check "</span> .. i)
+<span class="kw">end</span></code></pre>
+
+    <div class="workbench">
+      <div class="workbench-label">Step through it</div>
+      <div class="loop-track" id="loopTrack"></div>
+      <div class="loop-controls">
+        <button class="stamp" onclick="stepLoop()">Step →</button>
+        <button class="ghost" onclick="resetLoop()">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LESSON 5: EVENTS -->
+  <section class="lesson" id="events">
+    <div class="lesson-number">Lesson 5 of 5</div>
+    <h2>Events <span class="tag">code that waits</span></h2>
+    <p class="lead">So far, everything ran top-to-bottom right away. An event is different: you write code that sits and waits, then fires later when something happens — a touch, a click, a player joining.</p>
+
+    <pre><code>coin.Touched:Connect(<span class="kw">function</span>(hit)
+    <span class="com">-- this only runs when the coin gets touched</span>
+    <span class="kw">print</span>(<span class="str">"touched!"</span>)
+<span class="kw">end</span>)</code></pre>
+
+    <p class="lead">Click the coin below to fire the event yourself — this is the same shape as the coin script from earlier, minus the leaderboard bookkeeping.</p>
+
+    <div class="workbench" style="text-align:center; padding:30px;">
+      <div id="coinDemo" onclick="fireCoin()" style="cursor:pointer; width:64px; height:64px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #f0d17a, var(--brass) 70%); margin:0 auto 16px; box-shadow:0 4px 14px rgba(212,162,76,0.35); transition:transform .15s ease;"></div>
+      <div id="coinLog" style="font-family:'SFMono-Regular', Consolas, monospace; font-size:13px; color:var(--teal); min-height:20px;">waiting for a touch...</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Built one <span class="coin">crate</span> at a time. When variables, tables, functions, loops, and events each feel familiar on their own — that's when Roblox Studio itself will make a lot more sense.
+</footer>
+
+<script>
+  // ---- nav active state ----
+  const navLinks = document.querySelectorAll('nav.progress a');
+  const sections = document.querySelectorAll('section.lesson');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(sec => {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= 120 && rect.bottom > 120) current = sec.id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+
+  // ---- Lesson 1: variable crates ----
+  function makeCrate(){
+    const nameInput = document.getElementById('varName');
+    const valInput = document.getElementById('varVal');
+    const typeSel = document.getElementById('varType');
+    const shelf = document.getElementById('shelf');
+
+    const name = nameInput.value.trim() || 'value';
+    let val = valInput.value.trim();
+    const type = typeSel.value;
+
+    if (type === 'string') val = '"' + val.replace(/"/g,'') + '"';
+    if (type === 'boolean') val = (val === 'false') ? 'false' : 'true';
+
+    const emptyNote = shelf.querySelector('.empty-note');
+    if (emptyNote) emptyNote.remove();
+
+    const crate = document.createElement('div');
+    crate.className = 'crate';
+    crate.innerHTML = `
+      <div class="lid"></div>
+      <button class="remove" title="remove">✕</button>
+      <div class="cname">${escapeHtml(name)}</div>
+      <div class="cval">${escapeHtml(val)}</div>
+      <div class="ctype">${type}</div>
+    `;
+    crate.querySelector('.remove').onclick = () => crate.remove();
+    shelf.appendChild(crate);
+  }
+
+  function clearShelf(){
+    const shelf = document.getElementById('shelf');
+    shelf.innerHTML = '<div class="empty-note">No boxes yet — stamp one above.</div>';
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ---- checkpoint quiz ----
+  function checkAnswer(btn, isCorrect, msg){
+    const options = btn.parentElement.querySelectorAll('.opt');
+    options.forEach(o => o.disabled = true);
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    const feedback = btn.closest('.checkpoint').querySelector('.feedback');
+    feedback.textContent = msg;
+    feedback.style.color = isCorrect ? 'var(--teal)' : 'var(--danger)';
+  }
+
+  // ---- Lesson 3: function machine ----
+  function runMachine(){
+    const a = parseFloat(document.getElementById('fnA').value) || 0;
+    const b = parseFloat(document.getElementById('fnB').value) || 0;
+    const out = document.getElementById('fnOutput');
+    out.textContent = `addPoints(${a}, ${b}) returned ${a + b}`;
+  }
+
+  // ---- Lesson 4: loop stepper ----
+  let loopIndex = 0;
+  const loopTrack = document.getElementById('loopTrack');
+  function renderLoop(){
+    loopTrack.innerHTML = '';
+    for(let i=1;i<=5;i++){
+      const step = document.createElement('div');
+      step.className = 'loop-step' + (i <= loopIndex ? ' active' : '');
+      step.textContent = `i = ${i}  →  print("coin spawn check " .. ${i})`;
+      loopTrack.appendChild(step);
+    }
+  }
+  function stepLoop(){
+    if (loopIndex < 5) loopIndex++;
+    renderLoop();
+  }
+  function resetLoop(){
+    loopIndex = 0;
+    renderLoop();
+  }
+  renderLoop();
+
+  // ---- Lesson 5: event demo ----
+  function fireCoin(){
+    const coin = document.getElementById('coinDemo');
+    const log = document.getElementById('coinLog');
+    coin.style.transform = 'scale(0.85)';
+    setTimeout(() => coin.style.transform = 'scale(1)', 150);
+    log.textContent = '"touched!"  (the Connect() function just ran)';
+  }
+</script>
+
+</body>
+</html>
